@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>预充额度 · 手续费承担方式 · 凭证功能原型</title>
+<style>
+  :root{
+    --ink:#1F2329; --ink2:#646A73; --ink3:#8F959E; --border:#DEE0E3; --border2:#E5E6EB;
+    --bg:#F5F6F7; --panel:#fff; --primary:#3370FF; --primary-bg:#E8F0FF;
+    --success:#14A35C; --success-bg:#E6F6EC; --warn:#E8842C; --warn-bg:#FDF0E2;
+    --danger:#D63F3F; --danger-bg:#FCE9E9; --purple:#6B4FE0; --purple-bg:#EEEAFD;
+    --radius:10px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.5 -apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+       color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+  button{font:inherit;cursor:pointer}
+  a{color:var(--primary);text-decoration:none;cursor:pointer}
+  a:hover{text-decoration:underline}
+  input,textarea{font:inherit}
+
+  .shell{max-width:1560px;margin:0 auto;background:var(--bg);min-height:100vh}
+  .topbar{height:56px;background:#fff;border-bottom:1px solid var(--border);
+          display:flex;align-items:center;gap:8px;padding:0 20px;position:sticky;top:0;z-index:20}
+  .logo{width:24px;height:24px;border-radius:7px;background:var(--primary);color:#fff;
+        display:grid;place-items:center;font-weight:700;font-size:14px}
+  .brand{font-weight:700;font-size:16px;margin-right:34px}
+  .menu{display:flex;gap:4px;flex:1}
+  .menu a{padding:8px 14px;border-radius:6px;color:var(--ink2);font-size:14px;text-decoration:none}
+  .menu a:hover{background:#F2F3F5;text-decoration:none}
+  .menu a.active{background:var(--primary-bg);color:var(--primary);font-weight:600}
+  .env{color:var(--ink3);font-size:12px;margin-right:14px}
+  .avatar{width:28px;height:28px;border-radius:50%;background:var(--purple-bg);color:var(--purple);
+          display:grid;place-items:center;font-weight:600;font-size:13px}
+
+  .crumb{padding:18px 24px 0;color:var(--ink3);font-size:12px}
+  .crumb .sep{margin:0 6px;color:#C9CDD4}
+  .page-title{padding:2px 24px 4px;font-size:20px;font-weight:700}
+  .page-sub{padding:0 24px 14px;font-size:12px;color:var(--ink3)}
+
+  .main{padding:0 24px 40px}
+  .toolbar{display:flex;align-items:center;gap:10px;padding:0 0 12px;flex-wrap:wrap}
+  .toolbar .sp{flex:1}
+  .search{height:34px;border:1px solid var(--border);border-radius:6px;padding:0 12px;
+          font-size:13px;width:260px;outline:none;background:#fff}
+  .search:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-bg)}
+
+  .btn{border-radius:6px;padding:7px 16px;border:1px solid var(--border);background:#fff;
+       color:var(--ink);font-size:13px;transition:.15s}
+  .btn:hover{border-color:#C9CDD4;background:#FAFBFC}
+  .btn.primary{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
+  .btn.primary:hover{background:#2B62E0}
+  .btn.primary:disabled{background:#BACEFF;border-color:#BACEFF;cursor:not-allowed}
+  .btn.sm{padding:4px 12px;font-size:12px}
+  .link{color:var(--primary);cursor:pointer;font-size:13px;background:none;border:0;padding:0}
+  .link:hover{text-decoration:underline}
+  .link.danger{color:var(--danger)}
+  .link.disabled{color:#BBBFCA;cursor:not-allowed;text-decoration:none}
+
+  .card{background:#fff;border:1px solid var(--border2);border-radius:var(--radius);overflow:hidden}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  thead th{background:#FAFBFC;text-align:left;font-weight:400;color:var(--ink2);font-size:12px;
+           padding:12px 14px;border-bottom:1px solid var(--border2);white-space:nowrap}
+  tbody td{padding:13px 14px;border-bottom:1px solid #F0F1F3;vertical-align:middle}
+  tbody tr:last-child td{border-bottom:0}
+  tbody tr:hover{background:#FAFBFC}
+  .num{font-variant-numeric:tabular-nums}
+  .muted{color:var(--ink3)}
+  .tag{display:inline-block;padding:2px 9px;border-radius:4px;font-size:12px;line-height:18px;
+       border:1px solid var(--border);color:var(--ink2);background:#fff}
+  .tag.main{color:var(--primary);border-color:#BACEFF;background:#F5F8FF}
+  .tag.ok{color:var(--success);border-color:#B7E3C9;background:var(--success-bg)}
+  .tag.warn{color:var(--warn);border-color:#F5D5B4;background:var(--warn-bg)}
+  .ops{display:flex;flex-direction:column;gap:6px;font-size:13px}
+  .ops .r2{display:flex;gap:16px}
+
+  /* ---------- Modal ---------- */
+  .mask{position:fixed;inset:0;background:rgba(31,35,41,.45);display:none;
+        align-items:flex-start;justify-content:center;z-index:100;padding:64px 20px;overflow:auto}
+  .mask.show{display:flex}
+  .modal{background:#fff;border-radius:8px;width:560px;max-width:100%;
+         box-shadow:0 12px 40px rgba(0,0,0,.18);animation:pop .16s ease-out}
+  .modal.wide{width:600px}
+  @keyframes pop{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+  .m-head{display:flex;align-items:center;padding:18px 24px 14px}
+  .m-head h3{margin:0;font-size:16px;font-weight:700}
+  .m-head .x{margin-left:auto;border:0;background:none;font-size:18px;color:var(--ink3);
+             line-height:1;padding:2px 4px;border-radius:4px}
+  .m-head .x:hover{background:#F2F3F5;color:var(--ink)}
+  .m-body{padding:0 24px 4px;max-height:calc(100vh - 220px);overflow:auto}
+  .m-foot{display:flex;justify-content:flex-end;gap:10px;padding:16px 24px 20px;
+          border-top:1px solid var(--border2);margin-top:18px}
+  .hint{font-size:12px;color:var(--ink3);line-height:1.6;background:#FAFBFC;border-radius:6px;
+        padding:9px 12px;margin-bottom:16px}
+
+  .field{margin-bottom:16px}
+  .field > label{display:block;font-size:13px;color:var(--ink);margin-bottom:7px}
+  .req{color:var(--danger);margin-right:3px}
+  .field .cnt{float:right;font-size:11px;color:var(--ink3);font-weight:400}
+  .inp{width:100%;height:36px;border:1px solid var(--border);border-radius:6px;padding:0 12px;
+       font-size:13px;outline:none;color:var(--ink);background:#fff;transition:.15s}
+  .inp::placeholder{color:#BBBFCA}
+  .inp:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-bg)}
+  .inp[readonly]{background:#F7F8FA;color:var(--ink2);cursor:default}
+  textarea.inp{height:auto;min-height:74px;padding:9px 12px;resize:vertical;line-height:1.6}
+  .inp.err{border-color:var(--danger)}
+  .inp.err:focus{box-shadow:0 0 0 3px var(--danger-bg)}
+  .err-msg{font-size:12px;color:var(--danger);margin-top:6px;display:none}
+  .err-msg.show{display:block}
+  .field-tip{font-size:12px;color:var(--ink3);margin-top:7px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+
+  /* 上传卡片（对齐既有系统） */
+  .up-card{border:1px dashed var(--border);border-radius:6px;background:#FCFCFD;
+           padding:22px 16px;text-align:center;cursor:pointer;transition:.15s;position:relative}
+  .up-card:hover{border-color:var(--primary);background:#F7FAFF}
+  .up-card .ico{display:block;margin:0 auto 8px;width:22px;height:22px;color:var(--primary)}
+  .up-card .t1{font-size:13px;color:var(--ink);font-weight:500}
+  .up-card .t3{font-size:12px;color:#8F959E;margin-top:5px}
+  .up-card .t2{font-size:12px;color:#B4B9C2;margin-top:3px}
+  .up-card.filled{cursor:default;border-style:dashed}
+  .up-card.filled:hover{border-color:var(--border);background:#FCFCFD}
+  .up-card .filled-ico{display:block;margin:0 auto 6px;width:22px;height:22px;color:var(--ink3)}
+  .up-tip{font-size:12px;color:var(--ink3);margin-top:8px}
+
+  .file-row{display:flex;align-items:center;gap:10px;border:1px solid var(--border2);
+            border-radius:6px;padding:9px 12px;margin-top:10px;background:#fff}
+  .file-row .ft{font-size:11px;color:var(--primary);background:var(--primary-bg);
+                border-radius:3px;padding:1px 7px}
+  .file-row .fn{font-size:13px;color:var(--ink);flex:1;min-width:0;overflow:hidden;
+                text-overflow:ellipsis;white-space:nowrap}
+  .file-row .acts{display:flex;gap:14px;flex:none}
+
+  /* 二选一 */
+  .seg{display:flex;gap:0;border:1px solid var(--border);border-radius:6px;overflow:hidden;width:260px}
+  .seg button{flex:1;border:0;background:#fff;padding:8px 0;font-size:13px;color:var(--ink2)}
+  .seg button + button{border-left:1px solid var(--border)}
+  .seg button.on{background:var(--primary-bg);color:var(--primary);font-weight:600}
+
+  /* 记录抽屉 */
+  .mask.right{justify-content:flex-end;padding:0;align-items:stretch}
+  .drawer{background:#fff;width:1080px;max-width:100%;height:100%;display:flex;flex-direction:column;
+          box-shadow:-8px 0 32px rgba(0,0,0,.14);animation:slide .2s ease-out}
+  @keyframes slide{from{transform:translateX(40px);opacity:.6}to{transform:none;opacity:1}}
+  .d-head{display:flex;align-items:center;padding:18px 24px 14px;border-bottom:1px solid var(--border2)}
+  .d-head h3{margin:0;font-size:16px;font-weight:700}
+  .d-head .x{margin-left:auto;border:0;background:none;font-size:18px;color:var(--ink3);cursor:pointer}
+  .d-head .x:hover{color:var(--ink)}
+  .d-meta{margin:14px 24px 0;padding:12px 16px;background:#FAFBFC;border-radius:6px;
+          font-size:12px;color:var(--ink2);line-height:1.9}
+  .d-meta .name{font-size:13px;color:var(--ink);font-weight:600}
+  .d-meta .k{display:inline-block;margin-right:22px;color:var(--ink3)}
+  .d-tabs{display:flex;gap:26px;padding:14px 24px 0;border-bottom:1px solid var(--border2);
+          overflow-x:auto;font-size:13px}
+  .d-tabs button{border:0;background:none;padding:0 0 11px;color:var(--ink2);white-space:nowrap;
+                 border-bottom:2px solid transparent;font-size:13px}
+  .d-tabs button.on{color:var(--primary);font-weight:600;border-bottom-color:var(--primary)}
+  .d-tabs .cnt{color:var(--ink3);font-size:12px;margin-left:4px}
+  .d-tabs button.on .cnt{color:var(--primary)}
+  .d-body{flex:1;overflow:auto;padding:0}
+  .d-body table{margin:0}
+  .d-body thead th{position:sticky;top:0;background:#FAFBFC;z-index:1}
+  .rec-change{font-weight:600;font-size:13px;color:var(--ink)}
+  .rec-note{margin-top:5px;font-size:12px;color:var(--ink3);line-height:1.6;
+            display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+            max-width:420px;cursor:pointer}
+  .rec-note:hover{color:var(--ink2)}
+  .voucher-chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--primary);
+                background:var(--primary-bg);border-radius:11px;padding:2px 10px;cursor:pointer;border:0}
+  .voucher-chip:hover{background:#DCE8FF;text-decoration:none}
+  .empty{display:flex;flex-direction:column;align-items:center;justify-content:center;
+         padding:70px 0;color:var(--ink3);font-size:13px;gap:12px}
+  .empty svg{opacity:.5}
+  .d-foot{display:flex;justify-content:flex-end;gap:10px;padding:13px 24px;
+          border-top:1px solid var(--border2);align-items:center}
+  .d-foot .pg{display:flex;align-items:center;gap:14px;margin-right:auto;font-size:12px;color:var(--ink3)}
+  .d-foot .pg button{width:60px;height:28px;border:1px solid var(--border);background:#fff;
+                     border-radius:6px;font-size:12px;color:var(--ink3)}
+  .d-foot .pg button:not(:disabled){color:var(--ink2);cursor:pointer}
+  .d-foot .pg button:disabled{cursor:not-allowed;background:#FAFBFC}
+
+  /* 预览层 */
+  .viewer{position:fixed;inset:0;background:rgba(15,17,20,.72);z-index:200;display:none;
+          align-items:center;justify-content:center;padding:40px}
+  .viewer.show{display:flex}
+  .v-box{background:#fff;border-radius:8px;width:720px;max-width:100%;max-height:100%;
+         display:flex;flex-direction:column;overflow:hidden}
+  .v-head{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--border2)}
+  .v-head .fn{font-size:13px;font-weight:600}
+  .v-head .meta{font-size:12px;color:var(--ink3)}
+  .v-head .x{margin-left:auto;border:0;background:none;font-size:18px;color:var(--ink3);cursor:pointer}
+  .v-body{padding:18px;overflow:auto;background:#F7F8FA;display:grid;place-items:center;min-height:320px}
+  .v-doc{background:#fff;width:460px;padding:26px 30px;border-radius:4px;
+         box-shadow:0 2px 12px rgba(0,0,0,.1);font-size:12px;color:var(--ink2);line-height:1.9}
+  .v-doc h4{margin:0 0 10px;font-size:15px;color:var(--ink);text-align:center;letter-spacing:2px}
+  .v-doc .ln{height:1px;background:var(--border2);margin:10px 0}
+  .v-doc .kv{display:flex;justify-content:space-between}
+  .v-doc .seal{margin-top:14px;text-align:right;color:var(--danger);font-size:11px;
+               border:2px solid #E8A3A3;border-radius:50%;width:78px;height:78px;
+               display:grid;place-items:center;margin-left:auto;transform:rotate(-14deg);
+               line-height:1.3;text-align:center;padding:6px;opacity:.85}
+  .v-img{width:100%;max-width:560px;border-radius:4px;box-shadow:0 2px 12px rgba(0,0,0,.1);background:#fff}
+  .v-foot{display:flex;justify-content:flex-end;gap:10px;padding:12px 18px;border-top:1px solid var(--border2)}
+
+  .toast{position:fixed;left:50%;top:26px;transform:translate(-50%,-16px);background:#1F2329;
+         color:#fff;font-size:13px;padding:10px 18px;border-radius:6px;opacity:0;pointer-events:none;
+         transition:.22s;z-index:300;box-shadow:0 6px 22px rgba(0,0,0,.2)}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  /* ===== 账户列表：完整列 + 左右滚动 ===== */
+  .toolbar{padding:16px 0 12px}
+  .page-title{display:none}
+  .page-sub{display:none}
+
+  .scrollwrap{overflow-x:auto;overflow-y:visible;background:#fff;border-radius:0;
+              border:0;border-top:1px solid var(--border2);border-bottom:1px solid var(--border2)}
+  .scrollwrap::-webkit-scrollbar{height:12px}
+  .scrollwrap::-webkit-scrollbar-thumb{background:#C9CDD4;border-radius:6px;
+              border:3px solid #fff}
+  .scrollwrap::-webkit-scrollbar-track{background:#F5F6F7;border-radius:6px}
+
+  table.acct-table{width:max-content;min-width:100%;border-collapse:separate;border-spacing:0;
+                   font-size:13px}
+  table.acct-table thead th{background:#FAFBFC;text-align:center;font-weight:400;color:#5A5F66;
+      font-size:13px;padding:14px 18px;border-bottom:1px solid var(--border2);white-space:nowrap;
+      position:sticky;top:0;z-index:3}
+  table.acct-table tbody td{padding:20px 18px;border-bottom:1px solid #F0F1F3;white-space:nowrap;
+      text-align:center;color:var(--ink);vertical-align:middle;background:#fff}
+  table.acct-table tbody tr:hover td{background:#FAFBFC}
+  table.acct-table tbody tr:last-child td{border-bottom:0}
+  table.acct-table .num{font-variant-numeric:tabular-nums}
+
+  .qh{display:inline-grid;place-items:center;width:14px;height:14px;border-radius:50%;
+      background:#C9CDD4;color:#fff;font-size:9px;vertical-align:1px;margin-left:3px;cursor:help}
+  .sorti{color:#C9CDD4;font-size:10px;margin-left:2px}
+
+  /* 冻结列：商户ID / 商户名称 / 操作 */
+  .sticky-l1,.sticky-r{position:sticky !important;background:#FAFBFC;z-index:4;box-sizing:border-box}
+  thead .sticky-l1,thead .sticky-r{z-index:6}
+  tbody .sticky-l1,tbody .sticky-r{background:#fff}
+  tbody tr:hover .sticky-l1,tbody tr:hover .sticky-r{background:#FAFBFC}
+  .sticky-l1{left:0;min-width:96px;max-width:96px;box-shadow:6px 0 6px -4px rgba(0,0,0,.06)}
+  .sticky-r{right:0;box-shadow:-6px 0 6px -4px rgba(0,0,0,.06);min-width:196px}
+
+  .c-mid{width:96px} .c-name{width:170px} .c-uid{width:170px} .c-erp{width:110px}
+  .c-biz{width:100px} .c-ccy{width:80px} .c-attr{width:108px} .c-status{width:100px}
+  .c-limit{width:210px} .c-used{width:150px} .c-feeflag{width:180px} .c-remit{width:176px}
+  .c-book{width:140px} .c-avail{width:150px} .c-real{width:140px} .c-frozen{width:140px}
+  .c-credit{width:130px} .c-usedcr{width:130px} .c-restcr{width:150px} .c-crstate{width:110px}
+  .c-initial{width:120px} .c-inittime{width:190px} .c-acctid{width:190px} .c-created{width:176px}
+  .c-ops{width:196px}
+
+  .cell-limit{display:inline-flex;align-items:center;gap:8px;justify-content:center}
+  .cell-limit .setbtn{color:var(--primary);cursor:pointer;font-size:13px;background:none;border:0;padding:0}
+  .cell-limit .setbtn:hover{text-decoration:underline}
+  .cell-limit .setbtn.off{color:#C9CDD4;cursor:not-allowed}
+
+  .tag.attr{color:#2B5FDB;border-color:#BACEFF;background:#F2F6FF;padding:2px 8px;border-radius:4px}
+  .tag.st-ok{color:var(--success);border-color:#B7E3C9;background:#F0FAF4}
+  .tag.plain{color:#646A73;border-color:#E5E6EB;background:#fff}
+  .tag.plain-ok{color:var(--success);border-color:#B7E3C9;background:#F0FAF4}
+
+  /* 开关 */
+  .switch{width:34px;height:18px;border-radius:9px;background:#D8DADD;display:inline-block;
+          position:relative;vertical-align:middle;margin-right:6px}
+  .switch::after{content:'';position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;
+                 background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.15);transition:.15s}
+  .switch.on{background:var(--primary)}
+  .switch.on::after{left:18px}
+  .remit{display:inline-flex;align-items:center;color:#646A73}
+
+  .ops-cell{display:flex;flex-direction:column;align-items:flex-start;gap:9px;text-align:left}
+  .ops-cell .r{display:flex;gap:20px;align-items:center;width:100%;justify-content:flex-start}
+  .ops-cell .o{color:var(--primary);cursor:pointer;font-size:13px;background:none;border:0;padding:0;
+               text-align:left}
+  .ops-cell .o:hover{text-decoration:underline}
+  .ops-cell .o.red{color:#E8453C}
+  .ops-cell .o.gray{color:#BBBFCA;cursor:not-allowed}
+  .ops-cell .o.gray:hover{text-decoration:none}
+
+  .legend{display:flex;gap:18px;align-items:center;font-size:12px;color:var(--ink3);padding:10px 0 0}
+  .legend i{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:5px}
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="topbar">
+    <div class="logo">F</div>
+    <div class="brand">资金账户</div>
+    <nav class="menu">
+      <a href="#" onclick="return false">商户管理</a>
+      <a href="#" class="active" onclick="return false">资金账户</a>
+      <a href="#" onclick="return false">账单</a>
+      <a href="#" onclick="return false">风控</a>
+    </nav>
+    <span class="env">生产环境</span>
+    <div class="avatar">李</div>
+  </div>
+
+  <div class="crumb">资金账户 <span class="sep">/</span> 账户列表</div>
+
+  <div class="main">
+    <div class="toolbar">
+      <input class="search" placeholder="商户 ID / 商户名称" />
+      <button class="btn">查询</button>
+      <button class="btn">重置</button>
+      <div class="sp"></div>
+      <button class="btn">导出数据</button>
+    </div>
+
+    <div class="card scrollwrap" id="scrollwrap">
+      <table class="acct-table" id="acctTable">
+        <thead>
+          <tr>
+            <th class="c-mid sticky-l1">商户ID</th>
+            <th class="c-name">商户名称</th>
+            <th class="c-uid">商户唯一标识</th>
+            <th class="c-erp">ERP代码</th>
+            <th class="c-biz">子业务</th>
+            <th class="c-ccy">币种</th>
+            <th class="c-attr">币种属性</th>
+            <th class="c-status">账户状态</th>
+            <th class="c-limit">预充总额限制</th>
+            <th class="c-used">预充已用额度</th>
+            <th class="c-feeflag">手续费承担方式</th>
+            <th class="c-remit">是否开启汇损补足</th>
+            <th class="c-book">账面金额 <span class="qh" title="账面金额">?</span></th>
+            <th class="c-avail">可用金额 <span class="sorti">⇅</span><span class="qh">?</span></th>
+            <th class="c-real">真实金额 <span class="sorti">⇅</span></th>
+            <th class="c-frozen">冻结金额 <span class="sorti">⇅</span></th>
+            <th class="c-credit">信用额度 <span class="sorti">⇅</span></th>
+            <th class="c-usedcr">已用额度 <span class="sorti">⇅</span></th>
+            <th class="c-restcr">剩余信用额度 <span class="qh">?</span></th>
+            <th class="c-crstate">额度状态</th>
+            <th class="c-initial">期初设置</th>
+            <th class="c-inittime">期初时点</th>
+            <th class="c-acctid">资金账户ID</th>
+            <th class="c-created">创建时间</th>
+            <th class="c-ops sticky-r">操作</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="legend">
+      <span><i style="background:#BACEFF"></i>表格可左右滚动，操作列固定在右侧</span>
+      <span><i style="background:#B7E3C9"></i>「设置」打开新弹窗，「账户操作记录」查看新增字段</span>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 预充总额上限弹窗 ========== -->
+<div class="mask" id="maskCredit" data-close>
+  <div class="modal wide" role="dialog" aria-modal="true">
+    <div class="m-head">
+      <h3>设置预充总额上限</h3>
+      <button class="x" onclick="closeAll()">✕</button>
+    </div>
+    <div class="m-body">
+      <div class="hint">请设置预充总额上限。确认时会校验新额度是否大于等于预充已用额度；修改将记入账户操作记录。</div>
+
+      <div class="two" style="margin-bottom:16px">
+        <div class="field" style="margin:0">
+          <label>当前总额度</label>
+          <input class="inp" readonly value="USD 100,000.00" />
+        </div>
+        <div class="field" style="margin:0">
+          <label>预充已用额度</label>
+          <input class="inp" readonly value="USD 0.00" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label><span class="req">*</span>修改后总额度</label>
+        <input class="inp" id="cNew" placeholder="请输入修改后总额度" inputmode="decimal"
+               oninput="onAmountInput('c')" />
+        <div class="err-msg" id="cNewErr"></div>
+      </div>
+
+      <div class="field">
+        <label><span class="req">*</span>再次输入修改后额度</label>
+        <input class="inp" id="cNew2" placeholder="请再次输入修改后额度" inputmode="decimal" />
+        <div class="err-msg" id="cNew2Err"></div>
+      </div>
+
+      <div class="field">
+        <label><span class="req">*</span>调整说明<span class="cnt" id="cNoteCnt">0/200</span></label>
+        <textarea class="inp" id="cNote" maxlength="200" placeholder="请填写调整原因，如客户申请、合同变更、对账差异"></textarea>
+        <div class="err-msg" id="cNoteErr"></div>
+      </div>
+
+      <div class="field" style="margin-bottom:6px">
+        <label>凭证<span class="muted" style="font-weight:400">（选填）</span></label>
+        <div class="up-card" id="cUpCard" onclick="pickFile('c')">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+               stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 16V4m0 0L8 8m4-4 4 4"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+          </svg>
+          <div class="t1">添加凭证</div>
+          <div class="t3">可上传沟通记录、邮件或审批单</div>
+          <div class="t2">最多 1 个 · 单个 20MB 内</div>
+        </div>
+        <div class="up-tip">支持图片 / PDF，可拖拽或粘贴上传</div>
+        <div id="cFileRow"></div>
+      </div>
+    </div>
+    <div class="m-foot">
+      <button class="btn" onclick="closeAll()">取消</button>
+      <button class="btn primary" onclick="submitCredit()">确认设置</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 手续费承担方式弹窗 ========== -->
+<div class="mask" id="maskFee" data-close>
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="m-head">
+      <h3>设置手续费承担方式</h3>
+      <button class="x" onclick="closeAll()">✕</button>
+    </div>
+    <div class="m-body">
+      <div class="hint">请选择手续费承担方式。修改将记入账户操作记录。</div>
+
+      <div class="field">
+        <label>当前承担方式</label>
+        <input class="inp" readonly value="客户承担" />
+      </div>
+
+      <div class="field">
+        <label><span class="req">*</span>修改后承担方式</label>
+        <div class="seg" id="feeSeg">
+          <button data-v="公司承担" onclick="pickFee('公司承担')">公司承担</button>
+          <button data-v="客户承担" onclick="pickFee('客户承担')">客户承担</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label><span class="req">*</span>调整说明<span class="cnt" id="fNoteCnt">0/200</span></label>
+        <textarea class="inp" id="fNote" maxlength="200" placeholder="请填写调整原因，如客户申请、合同变更、对账差异"></textarea>
+        <div class="err-msg" id="fNoteErr"></div>
+      </div>
+
+      <div class="field" style="margin-bottom:6px">
+        <label>凭证<span class="muted" style="font-weight:400">（选填）</span></label>
+        <div class="up-card" id="fUpCard" onclick="pickFile('f')">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+               stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 16V4m0 0L8 8m4-4 4 4"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+          </svg>
+          <div class="t1">添加凭证</div>
+          <div class="t3">可上传沟通记录、邮件或审批单</div>
+          <div class="t2">最多 1 个 · 单个 20MB 内</div>
+        </div>
+        <div class="up-tip">支持图片 / PDF，可拖拽或粘贴上传</div>
+        <div id="fFileRow"></div>
+      </div>
+    </div>
+    <div class="m-foot">
+      <button class="btn" onclick="closeAll()">取消</button>
+      <button class="btn primary" onclick="submitFee()">确认设置</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 账户操作记录抽屉 ========== -->
+<div class="mask right" id="maskDrawer">
+  <div class="drawer" role="dialog" aria-modal="true">
+    <div class="d-head">
+      <h3>账户操作记录</h3>
+      <button class="x" onclick="closeAll()">✕</button>
+    </div>
+    <div class="d-meta">
+      <div class="name" id="dName">use***@test.com</div>
+      <div>
+        <span class="k">商户 ID：<span id="dMid">15885</span></span>
+        <span class="k">账户 ID：<span id="dAid">FBC2XZYFFSGL8IV5</span></span>
+        <span class="k">币种：USD · 主币种</span>
+      </div>
+    </div>
+    <div class="d-tabs" id="dTabs"></div>
+    <div class="d-body" id="dBody"></div>
+    <div class="d-foot">
+      <div class="pg">
+        <button disabled>上一页</button><span>1 / 1</span><button disabled>下一页</button>
+      </div>
+      <button class="btn" onclick="toast('记录已刷新')">刷新记录</button>
+      <button class="btn primary" onclick="closeAll()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== 凭证预览 ========== -->
+<div class="viewer" id="viewer">
+  <div class="v-box">
+    <div class="v-head">
+      <span class="fn" id="vName">截屏2026-12-15 10.45.05.png</span>
+      <span class="meta" id="vMeta">PNG · 842 KB · 李滟阳 上传</span>
+      <button class="x" onclick="closeViewer()">✕</button>
+    </div>
+    <div class="v-body" id="vBody"></div>
+    <div class="v-foot">
+      <button class="btn" onclick="closeViewer()">关闭</button>
+      <button class="btn primary" onclick="toast('已开始下载原件')">下载原件</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------------- 数据 ---------------- */
+const accounts = [
+  {mid:'15886', name:'user1208@test.com', uid:'use***@test.com', erp:'-', biz:'履约', ccy:'USD',
+   attr:'主币种', st:'正常', limit:'USD 100,000.00', used:'USD 0.00', fee:'商户承担',
+   remit:false, book:'USD 0.00', avail:'USD 0.00', real:'USD 0.00', frozen:'USD 0.00',
+   credit:'-', cused:'USD 0.00', crest:'USD 0.00', crstate:'-', initial:'未设置', inittime:'-',
+   aid:'FB1DAZ4M1PT74OIH', created:'2026-12-08 11:50:47'},
+  {mid:'15885', name:'user01@test.com', uid:'use***@test.com', erp:'-', biz:'履约', ccy:'USD',
+   attr:'主币种', st:'正常', limit:'USD 100,000.00', used:'USD 0.00', fee:'商户承担',
+   remit:false, book:'USD 0.00', avail:'USD 0.00', real:'USD 0.00', frozen:'USD 0.00',
+   credit:'-', cused:'USD 0.00', crest:'USD 0.00', crstate:'-', initial:'未设置', inittime:'-',
+   aid:'FBC2XZYFFSGL8IV5', created:'2026-12-08 11:43:10'},
+  {mid:'14788', name:'111111@qq.com', uid:'111***@qq.com', erp:'-', biz:'垫资', ccy:'USD',
+   attr:'主币种', st:'正常', limit:'USD 0.00', used:'USD 0.00', fee:'商户承担',
+   remit:false, book:'USD 0.00', avail:'USD 1,000.00', real:'USD 0.00', frozen:'USD 0.00',
+   credit:'-', cused:'USD 0.00', crest:'USD 0.00', crstate:'-', initial:'已设置',
+   inittime:'2026-12-01 23:59:59',
+   aid:'FB1BPAGRD837N61F', created:'2026-12-08 09:56:48'},
+  {mid:'15881', name:'UID-UU', uid:'***', erp:'-', biz:'履约', ccy:'USD',
+   attr:'主币种', st:'正常', limit:'USD 100,000.00', used:'USD 0.00', fee:'商户承担',
+   remit:false, book:'USD 0.00', avail:'USD 0.00', real:'USD 0.00', frozen:'USD 0.00',
+   credit:'-', cused:'USD 0.00', crest:'USD 0.00', crstate:'-', initial:'未设置', inittime:'-',
+   aid:'FB1DNP4QEY8JH0LO', created:'2026-12-07 14:12:09'},
+  {mid:'14742', name:'adong2', uid:'ibo***@163.com', erp:'-', biz:'履约', ccy:'USD',
+   attr:'主币种', st:'正常', limit:'USD 100,000.00', used:'USD 0.00', fee:'商户承担',
+   remit:false, book:'USD 0.00', avail:'USD 0.00', real:'USD 0.00', frozen:'USD 0.00',
+   credit:'-', cused:'USD 0.00', crest:'USD 0.00', crstate:'-', initial:'未设置', inittime:'-',
+   aid:'FB12EB8543B8Y15T', created:'2026-12-07 11:34:48'}
+];
+
+/* 操作记录：voucher 为 null 表示无凭证 */
+const records = [
+  {
+    time:'2026-12-15 10:47:40', who:'李滟阳', acct:'liy***@bestfulfill.com', role:'ops',
+    type:'手续费承担方式修改', cat:'fee',
+    change:'客户承担 → 公司承担',
+    note:'客户合同 2026 版约定由我司承担手续费，已与客户确认并留档。',
+    status:'成功',
+    voucher:{name:'截屏2026-12-15 10.45.05.png', kind:'image', type:'图片', size:'842 KB'}
+  },
+  {
+    time:'2026-12-15 10:45:43', who:'李滟阳', acct:'liy***@bestfulfill.com', role:'ops',
+    type:'预充限制额度修改', cat:'limit',
+    change:'USD 100,000.00 → USD 1.00',
+    note:'客户 KYC 材料未更新完成，按风控要求临时下调预充额度至 1 美元，材料补齐后恢复。',
+    status:'成功',
+    voucher:{name:'客户邮件确认.pdf', kind:'pdf', type:'PDF', size:'312 KB'}
+  }
+];
+
+/* ---------------- 账户列表 ---------------- */
+function limitCell(a, i){
+  const disabled = a.st !== '正常';
+  return `<div class="cell-limit">
+      <span class="num">${a.limit}</span>
+      <button class="setbtn ${disabled?'off':''}" ${disabled?'':`onclick="openCredit(${i})"`}>设置</button>
+    </div>`;
+}
+function feeCell(a, i){
+  const disabled = a.st !== '正常';
+  return `<div class="cell-limit">
+      <span>${a.fee}</span>
+      <button class="setbtn ${disabled?'off':''}" ${disabled?'':`onclick="openFee(${i})"`}>设置</button>
+    </div>`;
+}
+function opsCell(a, i){
+  const initialGray = a.initial === '已设置' ? 'gray' : '';
+  return `<div class="ops-cell">
+      <div class="r">
+        <button class="o" onclick="openCredit(${i})">调整金额</button>
+        <button class="o" onclick="openDrawer(${i})">账户操作记录</button>
+      </div>
+      <div class="r">
+        <button class="o ${initialGray}">期初设置</button>
+        <button class="o red">禁用</button>
+      </div>
+    </div>`;
+}
+function renderRows(){
+  document.getElementById('rows').innerHTML = accounts.map((a,i)=>`
+    <tr>
+      <td class="num sticky-l1">${a.mid}</td>
+      <td>${a.name}</td>
+      <td class="muted">${a.uid}</td>
+      <td class="muted">${a.erp}</td>
+      <td>${a.biz}</td>
+      <td class="num">${a.ccy}</td>
+      <td><span class="tag attr">${a.attr}</span></td>
+      <td><span class="tag st-ok">${a.st}</span></td>
+      <td>${limitCell(a,i)}</td>
+      <td class="num">${a.used}</td>
+      <td>${feeCell(a,i)}</td>
+      <td><span class="remit"><i class="switch ${a.remit?'on':''}"></i>${a.remit?'是':'否'}</span></td>
+      <td class="num">${a.book}</td>
+      <td class="num">${a.avail}</td>
+      <td class="num">${a.real}</td>
+      <td class="num">${a.frozen}</td>
+      <td class="num">${a.credit}</td>
+      <td class="num">${a.cused}</td>
+      <td class="num">${a.crest}</td>
+      <td class="muted">${a.crstate}</td>
+      <td>${a.initial==='已设置'
+          ? '<span class="tag plain-ok">已设置</span>'
+          : '<span class="tag plain">未设置</span>'}</td>
+      <td class="num muted">${a.inittime}</td>
+      <td class="num">${a.aid}</td>
+      <td class="num muted">${a.created}</td>
+      <td class="sticky-r">${opsCell(a,i)}</td>
+    </tr>`).join('');
+}
+renderRows();
+window.__setScroll = function(px){ document.getElementById('scrollwrap').scrollLeft = px; };
+
+/* ---------------- 状态 ---------------- */
+let curAcct = null;
+let cFile = null, fFile = null;
+let curFee = '客户承担';
+const noteSeen = {};   // 记录某条说明的展开状态
+
+/* ---------------- 通用 ---------------- */
+function openModal(id){ document.getElementById(id).classList.add('show'); }
+function closeAll(){
+  document.querySelectorAll('.mask').forEach(m=>m.classList.remove('show'));
+  document.getElementById('viewer').classList.remove('show');
+  resetCredit(); resetFee();
+}
+document.querySelectorAll('.mask[data-close]').forEach(m=>{
+  m.addEventListener('mousedown', e=>{ if(e.target===m) closeAll(); });
+});
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeAll(); });
+
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),2000);
+}
+const err = (el,msg)=>{ const e=document.getElementById(el); e.textContent=msg; e.classList.add('show'); };
+const clearErr = el=>document.getElementById(el).classList.remove('show');
+
+/* ---------------- 预充额度弹窗 ---------------- */
+function openCredit(i){
+  curAcct = accounts[i]; resetCredit(); openModal('maskCredit');
+}
+function resetCredit(){
+  ['cNew','cNew2','cNote'].forEach(id=>{
+    const el=document.getElementById(id);
+    el.value=''; el.classList.remove('err');
+  });
+  ['cNewErr','cNew2Err','cNoteErr'].forEach(clearErr);
+  document.getElementById('cNoteCnt').textContent='0/200';
+  cFile=null; renderUpload('c');
+}
+function onAmountInput(){
+  const el=document.getElementById('cNew');
+  el.value = el.value.replace(/[^\d.]/g,'').replace(/(\..*)\./g,'$1');
+  document.getElementById('cNoteCnt').textContent = document.getElementById('cNote').value.length+'/200';
+}
+document.getElementById('cNote').addEventListener('input',e=>{
+  document.getElementById('cNoteCnt').textContent = e.target.value.length+'/200';
+  clearErr('cNoteErr'); e.target.classList.remove('err');
+});
+
+function submitCredit(){
+  let ok = true;
+  const v1 = document.getElementById('cNew').value.trim();
+  const v2 = document.getElementById('cNew2').value.trim();
+  const note = document.getElementById('cNote').value.trim();
+
+  if(!v1){ err('cNewErr','请输入修改后总额度'); document.getElementById('cNew').classList.add('err'); ok=false; }
+  else if(!(Number(v1) >= 0) || isNaN(Number(v1))){ err('cNewErr','请输入正确的金额'); ok=false; }
+  if(!v2){ err('cNew2Err','请再次输入修改后额度'); document.getElementById('cNew2').classList.add('err'); ok=false; }
+  else if(v1 && v1!==v2){ err('cNew2Err','两次输入的金额不一致，请重新输入'); document.getElementById('cNew2').classList.add('err'); ok=false; }
+  if(!note){ err('cNoteErr','请填写调整说明（必填）'); document.getElementById('cNote').classList.add('err'); ok=false; }
+  if(!ok) return;
+
+  // 写入操作记录
+  records.unshift({
+    time: nowStr(), who:'李滟阳', acct:'liy***@bestfulfill.com', role:'ops',
+    type:'预充限制额度修改', cat:'limit',
+    change:`USD ${fmt(curAcct.limit.replace('USD ',''))} → USD ${fmt(v1)}`,
+    note, status:'成功',
+    voucher: cFile ? {name:cFile.name, kind:cFile.kind, type:cFile.type, size:cFile.size} : null
+  });
+  curAcct.limit = 'USD '+fmt(v1);
+  renderRows();
+  const hasV = cFile ? `，凭证 1 个` : '';
+  closeAll();
+  toast(`预充总额上限已更新为 USD ${fmt(v1)}${hasV}，已记入操作记录`);
+}
+
+/* ---------------- 手续费弹窗 ---------------- */
+function openFee(i){
+  curAcct = accounts[i];
+  curFee = curAcct.fee === '客户承担' ? '公司承担' : '客户承担';
+  resetFee(); openModal('maskFee');
+}
+function resetFee(){
+  document.getElementById('fNote').value='';
+  document.getElementById('fNote').classList.remove('err');
+  clearErr('fNoteErr');
+  document.getElementById('fNoteCnt').textContent='0/200';
+  fFile=null; renderUpload('f'); paintSeg();
+}
+function pickFee(v){ curFee=v; paintSeg(); }
+function paintSeg(){
+  document.querySelectorAll('#feeSeg button').forEach(b=>b.classList.toggle('on', b.dataset.v===curFee));
+}
+document.getElementById('fNote').addEventListener('input',e=>{
+  document.getElementById('fNoteCnt').textContent = e.target.value.length+'/200';
+  clearErr('fNoteErr'); e.target.classList.remove('err');
+});
+
+function submitFee(){
+  const note = document.getElementById('fNote').value.trim();
+  if(!note){ err('fNoteErr','请填写调整说明（必填）'); document.getElementById('fNote').classList.add('err'); return; }
+  if(curFee === curAcct.fee){ toast('承担方式未发生变化'); return; }
+
+  records.unshift({
+    time: nowStr(), who:'李滟阳', acct:'liy***@bestfulfill.com', role:'ops',
+    type:'手续费承担方式修改', cat:'fee',
+    change:`${curAcct.fee} → ${curFee}`,
+    note, status:'成功',
+    voucher: fFile ? {name:fFile.name, kind:fFile.kind, type:fFile.type, size:fFile.size} : null
+  });
+  curAcct.fee = curFee;
+  renderRows();
+  const hasV = fFile ? `，凭证 1 个` : '';
+  closeAll();
+  toast(`手续费承担方式已更新为「${curFee}」${hasV}，已记入操作记录`);
+}
+
+/* ---------------- 上传控件 ---------------- */
+const upIco = `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+     stroke-linecap="round" stroke-linejoin="round">
+     <path d="M12 16V4m0 0L8 8m4-4 4 4"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>`;
+
+function pickFile(k){
+  const f = k==='c' ? cFile : fFile;
+  if(f){ return; }              // 已满，点击无效（需先删除）
+  const demo = k==='c'
+    ? {name:'客户邮件确认.pdf', kind:'pdf', type:'PDF', size:'312 KB'}
+    : {name:'截屏2026-12-15 10.45.05.png', kind:'image', type:'图片', size:'842 KB'};
+  if(k==='c') cFile=demo; else fFile=demo;
+  renderUpload(k);
+  toast('已添加凭证（原型演示）');
+}
+
+function renderUpload(k){
+  const f = k==='c' ? cFile : fFile;
+  const card = document.getElementById(k+'UpCard');
+  const wrap = document.getElementById(k+'FileRow');
+  if(!f){
+    card.classList.remove('filled');
+    card.innerHTML = `${upIco}<div class="t1">添加凭证</div><div class="t3">可上传沟通记录、邮件或审批单</div><div class="t2">最多 1 个 · 单个 20MB 内</div>`;
+    wrap.innerHTML='';
+    return;
+  }
+  card.classList.add('filled');
+  card.innerHTML = `
+    <svg class="filled-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+         stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 20V8m0 0-4 4m4-4 4 4"/><path d="M4 4v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4"/></svg>
+    <div class="t1">已上传 1/1</div>
+    <div class="t3">可上传沟通记录、邮件或审批单</div>
+    <div class="t2">删除后可重新上传</div>`;
+  wrap.innerHTML = `
+    <div class="file-row">
+      <span class="ft">${f.type}</span>
+      <span class="fn" title="${f.name}">${f.name}</span>
+      <span class="acts">
+        <span class="link" onclick="event.stopPropagation(); previewFile('${k}')">查看</span>
+        <span class="link danger" onclick="event.stopPropagation(); removeFile('${k}')">删除</span>
+      </span>
+    </div>`;
+}
+function removeFile(k){
+  if(k==='c') cFile=null; else fFile=null;
+  renderUpload(k);
+}
+function previewFile(k){
+  const f = k==='c' ? cFile : fFile;
+  if(f) openViewer(f);
+}
+
+/* ---------------- 操作记录抽屉 ---------------- */
+let curTab = 'all';
+const TABS = [
+  {k:'all', label:'全部'},
+  {k:'limit', label:'预充限额修改'},
+  {k:'fee', label:'手续费承担方式修改'},
+  {k:'status', label:'账户状态变更'},
+  {k:'apply', label:'调额申请'}
+];
+
+function openDrawer(i){
+  curAcct = accounts[i];
+  document.getElementById('dName').textContent = curAcct.uid;
+  document.getElementById('dMid').textContent = curAcct.mid;
+  document.getElementById('dAid').textContent = curAcct.aid;
+  // 每个账户默认带两条示例记录，便于查看效果
+  renderTabs(); renderRecords();
+  openModal('maskDrawer');
+}
+
+function subset(tab){
+  if(tab==='all') return records;
+  return records.filter(r=>r.cat===tab);
+}
+function count(tab){ return tab==='all' ? records.length : subset(tab).length; }
+
+function renderTabs(){
+  document.getElementById('dTabs').innerHTML = TABS.map(t=>{
+    const c = count(t.k);
+    return `<button class="${t.k===curTab?'on':''}" onclick="switchTab('${t.k}')">
+      ${t.label}<span class="cnt">${c}</span></button>`;
+  }).join('');
+}
+function switchTab(k){ curTab=k; renderTabs(); renderRecords(); }
+
+function renderRecords(){
+  const list = subset(curTab);
+  const body = document.getElementById('dBody');
+  if(!list.length){
+    body.innerHTML = `
+      <div class="empty">
+        <svg width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="#C9CDD4" stroke-width="2">
+          <rect x="14" y="20" width="36" height="26" rx="3"/>
+          <path d="M14 24l18 12 18-12"/>
+        </svg>
+        <div>暂无操作日志</div>
+      </div>`;
+    return;
+  }
+  body.innerHTML = `
+    <table>
+      <thead>
+        <tr>
+          <th style="width:190px">发起时间 / 操作人</th>
+          <th style="width:170px">操作类型</th>
+          <th>变更内容</th>
+          <th style="width:90px">状态</th>
+          <th style="width:120px">操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${list.map((r,idx)=>{
+          const key = r.time+idx;
+          const open = noteSeen[key];
+          return `<tr>
+            <td>
+              <div class="num">${r.time}</div>
+              <div class="muted" style="font-size:12px;margin-top:3px">
+                ${r.who}（${r.acct}）· ${r.role}</div>
+            </td>
+            <td>
+              <div style="font-weight:600">${r.type}</div>
+              <div class="muted" style="font-size:12px;margin-top:3px">${catLabel(r.cat)}</div>
+            </td>
+            <td>
+              <div class="rec-change num">${r.change}</div>
+              <div class="rec-note" title="${esc(r.note)}"
+                   style="${open?'-webkit-line-clamp:unset':''}"
+                   onclick="noteSeen['${key}']=!noteSeen['${key}'];renderRecords();">
+                说明：${esc(r.note)}
+              </div>
+            </td>
+            <td><span class="tag ok">${r.status}</span></td>
+            <td>
+              ${r.voucher
+                ? `<button class="voucher-chip" onclick="openRecordVoucher('${key}')">📎 凭证 1</button>`
+                : `<span class="muted">—</span>`}
+            </td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+    </table>`;
+  window._list = list;
+}
+
+function openRecordVoucher(key){
+  const r = (window._list||[]).find((x,i)=>x.time+i===key);
+  if(r && r.voucher) openViewer(r.voucher);
+}
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function catLabel(cat){
+  return ({limit:'预充限制额度修改', fee:'手续费承担方式修改', status:'账户状态变更', apply:'调额申请'})[cat] || '其他变更';
+}
+
+/* ---------------- 凭证预览 ---------------- */
+function openViewer(f){
+  document.getElementById('vName').textContent = f.name;
+  document.getElementById('vMeta').textContent = `${f.type} · ${f.size} · 李滟阳 上传 · 2026-12-15`;
+  const body = document.getElementById('vBody');
+  if(f.kind === 'pdf'){
+    body.innerHTML = `
+      <div class="v-doc">
+        <h4>费用调整确认邮件</h4>
+        <div class="ln"></div>
+        <div class="kv"><span>发件人</span><span>customer@test.com</span></div>
+        <div class="kv"><span>收件人</span><span>ops@bestfulfill.com</span></div>
+        <div class="kv"><span>时间</span><span>2026-12-15 10:40</span></div>
+        <div class="kv"><span>主题</span><span>关于预充额度调整的确认</span></div>
+        <div class="ln"></div>
+        <div>您好：</div>
+        <div>我方已确认同意将本账户预充总额上限调整为 USD 1.00，KYC 材料将于本周内补充完成。</div>
+        <div>特此确认。</div>
+        <div class="seal">客户确认<br/>专用章</div>
+      </div>`;
+  }else{
+    body.innerHTML = `
+      <div class="v-img" style="padding:0;overflow:hidden">
+        <div style="background:#EDF2FF;padding:10px 14px;font-size:12px;color:#2B5FDB;
+                    display:flex;justify-content:space-between">
+          <span>飞书 · 运营沟通群</span><span>2026-12-15 10:43</span>
+        </div>
+        <div style="padding:16px 14px;display:flex;flex-direction:column;gap:12px;background:#F4F5F7">
+          <div style="display:flex;gap:8px">
+            <div style="width:26px;height:26px;border-radius:50%;background:#D8E3FF;flex:none"></div>
+            <div style="background:#fff;border-radius:0 8px 8px 8px;padding:9px 12px;font-size:12px;
+                        color:#1F2329;max-width:78%;line-height:1.6">
+              客户那边已经确认了，手续费改成公司承担，麻烦后台设置一下。
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;justify-content:flex-end">
+            <div style="background:#3370FF;color:#fff;border-radius:8px 0 8px 8px;padding:9px 12px;
+                        font-size:12px;max-width:78%;line-height:1.6">
+              收到，已按客户确认调整，附件为截图记录。
+            </div>
+          </div>
+        </div>
+      </div>`;
+  }
+  document.getElementById('viewer').classList.add('show');
+}
+function closeViewer(){ document.getElementById('viewer').classList.remove('show'); }
+
+/* ---------------- 工具 ---------------- */
+function fmt(n){
+  const num = Number(String(n).replace(/,/g,''));
+  return num.toLocaleString('en-US',{minimumFractionDigits:2, maximumFractionDigits:2});
+}
+function nowStr(){
+  const d=new Date(); const p=x=>String(x).padStart(2,'0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+
+/* 支持拖拽 / 粘贴 */
+['c','f'].forEach(k=>{
+  const card = document.getElementById(k+'UpCard');
+  card.addEventListener('dragover', e=>{ e.preventDefault(); card.style.borderColor='var(--primary)'; });
+  card.addEventListener('dragleave', ()=>{ card.style.borderColor=''; });
+  card.addEventListener('drop', e=>{
+    e.preventDefault(); card.style.borderColor='';
+    const f = e.dataTransfer.files && e.dataTransfer.files[0];
+    if(!f) return;
+    const isPdf = f.type === 'application/pdf';
+    const isImg = f.type.startsWith('image/');
+    if(!isPdf && !isImg){ toast('仅支持图片 / PDF'); return; }
+    const obj = {name:f.name, kind:isPdf?'pdf':'image', type:isPdf?'PDF':'图片', size:(f.size/1024).toFixed(0)+' KB'};
+    if(k==='c') cFile=obj; else fFile=obj;
+    renderUpload(k); toast('已添加凭证');
+  });
+});
+document.addEventListener('paste', e=>{
+  const maskC = document.getElementById('maskCredit').classList.contains('show');
+  const maskF = document.getElementById('maskFee').classList.contains('show');
+  if(!maskC && !maskF) return;
+  const items = e.clipboardData && e.clipboardData.items;
+  if(!items) return;
+  for(const it of items){
+    if(it.type.startsWith('image/')){
+      const k = maskC ? 'c' : 'f';
+      const obj = {name:'粘贴图片_'+Date.now()+'.png', kind:'image', type:'图片', size:'620 KB'};
+      if(k==='c') cFile=obj; else fFile=obj;
+      renderUpload(k); toast('已添加粘贴的图片凭证');
+      break;
+    }
+  }
+});
+</script>
+</body>
+</html>
