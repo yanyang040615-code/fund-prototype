@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>访问验证 · 预充白名单原型</title>
+<link rel="icon" href="data:," />
+<style>
+  :root{
+    --ink:#1F2329; --ink2:#646A73; --ink3:#8F959E; --border:#DEE0E3;
+    --primary:#3370FF; --primary-bg:#E8F0FF; --danger:#D63F3F; --danger-bg:#FCE9E9;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; display:grid; place-items:center; padding:24px;
+    font:14px/1.5 -apple-system,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    color:var(--ink); background:#F5F6F7; -webkit-font-smoothing:antialiased;
+  }
+  .wrap{width:100%; max-width:400px}
+  .brand{display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:22px}
+  .logo{width:34px;height:34px;border-radius:9px;background:var(--primary);color:#fff;
+        display:grid;place-items:center;font-weight:700;font-size:16px}
+  .brand b{font-size:16px;letter-spacing:.3px}
+  .card{background:#fff;border:1px solid var(--border);border-radius:12px;
+        padding:30px 28px 26px;box-shadow:0 2px 12px rgba(31,35,41,.05)}
+  .card h1{margin:0 0 6px;font-size:19px;font-weight:700;text-align:center}
+  .sub{margin:0 0 24px;font-size:13px;color:var(--ink3);text-align:center}
+  label{display:block;font-size:13px;color:var(--ink2);margin-bottom:8px}
+  .pw-row{position:relative}
+  input[type=password],input[type=text]{
+    width:100%;height:44px;border:1px solid var(--border);border-radius:8px;
+    padding:0 46px 0 14px;font:inherit;font-size:14px;color:var(--ink);
+    outline:none;transition:.15s;background:#fff;
+  }
+  input::placeholder{color:#BBBFCA}
+  input:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-bg)}
+  input.err{border-color:var(--danger)}
+  input.err:focus{box-shadow:0 0 0 3px var(--danger-bg)}
+  .eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);
+       width:34px;height:34px;border:0;background:none;cursor:pointer;border-radius:6px;
+       color:var(--ink3);display:grid;place-items:center;padding:0}
+  .eye:hover{background:#F2F3F5;color:var(--ink2)}
+  .eye svg{width:18px;height:18px}
+  .msg{font-size:13px;color:var(--danger);margin-top:8px;min-height:19px;display:none}
+  .msg.show{display:block}
+  button.submit{
+    width:100%;height:44px;margin-top:12px;border:0;border-radius:8px;
+    background:var(--primary);color:#fff;font-size:15px;font-weight:600;cursor:pointer;
+    transition:.15s;
+  }
+  button.submit:hover{background:#2B62E0}
+  button.submit:active{transform:translateY(1px)}
+  .foot{margin-top:18px;font-size:12px;color:var(--ink3);text-align:center;line-height:1.7}
+  .shake{animation:shake .32s}
+  @keyframes shake{
+    0%,100%{transform:translateX(0)}
+    20%{transform:translateX(-7px)}
+    40%{transform:translateX(7px)}
+    60%{transform:translateX(-5px)}
+    80%{transform:translateX(5px)}
+  }
+  .ok{color:#14A35C}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">
+    <div class="logo">F</div>
+    <b>预充白名单 · 交互原型</b>
+  </div>
+
+  <div class="card" id="card">
+    <h1>访问验证</h1>
+    <p class="sub">请输入访问密码后查看原型</p>
+
+    <label for="pw">访问密码</label>
+    <div class="pw-row">
+      <input type="password" id="pw" placeholder="请输入密码" autocomplete="current-password"
+             autofocus />
+      <button class="eye" id="eye" type="button" title="显示 / 隐藏密码" aria-label="显示密码">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+             stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/>
+          <circle cx="12" cy="12" r="3"/>
+        </svg>
+      </button>
+    </div>
+    <div class="msg" id="msg"></div>
+
+    <button class="submit" id="go" type="button">进入原型</button>
+  </div>
+
+  <div class="foot" id="foot">
+    本页面仅供内部评审使用<br/>
+    密码请联系需求提出者获取
+  </div>
+</div>
+
+<script>
+(function () {
+  // 密码校验：fund6688 的 SHA-256
+  var HASH = '0182dee87b3a1498f4b634b07c3cb6b0fbff607eb9f3fa7314e1680e2865cb8b';
+  var KEY  = 'pcwl_access_v1';
+
+  var pw   = document.getElementById('pw');
+  var msg  = document.getElementById('msg');
+  var go   = document.getElementById('go');
+  var eye  = document.getElementById('eye');
+  var card = document.getElementById('card');
+
+  // 已通过则直接跳转（兼容上一个原型已通过的口令状态）
+  try {
+    if (localStorage.getItem(KEY) === HASH || localStorage.getItem('cv_access_v1') === HASH) { enter(); return; }
+  } catch (e) {}
+
+  function showErr(text) {
+    msg.textContent = text;
+    msg.classList.add('show');
+    pw.classList.add('err');
+    card.classList.remove('shake');
+    void card.offsetWidth;
+    card.classList.add('shake');
+    pw.focus();
+    pw.select();
+  }
+
+  function clearErr() {
+    msg.classList.remove('show');
+    pw.classList.remove('err');
+  }
+
+  // SHA-256（配合 crypto.subtle，失败时回退到纯 JS 实现）
+  function sha256(str) {
+    if (window.crypto && window.crypto.subtle && window.isSecureContext) {
+      return window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(str))
+        .then(function (buf) {
+          return Array.prototype.map.call(new Uint8Array(buf), function (b) {
+            return ('0' + b.toString(16)).slice(-2);
+          }).join('');
+        });
+    }
+    return Promise.resolve(sha256Fallback(str));
+  }
+
+  // 纯 JS SHA-256 回退实现（file:// 或非 https 环境下使用）
+  function sha256Fallback(ascii) {
+    function rightRotate(v, a) { return (v >>> a) | (v << (32 - a)); }
+    var mathPow = Math.pow, maxWord = mathPow(2, 32), result = '';
+    var words = [], asciiBitLength = ascii.length * 8;
+    var hash = sha256Fallback.h = sha256Fallback.h || [];
+    var k = sha256Fallback.k = sha256Fallback.k || [];
+    var primeCounter = k.length;
+    var isComposite = {};
+    for (var candidate = 2; primeCounter < 64; candidate++) {
+      if (!isComposite[candidate]) {
+        for (var i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+        hash[primeCounter] = (mathPow(candidate, .5) * maxWord) | 0;
+        k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+      }
+    }
+    ascii = unescape(encodeURIComponent(ascii));
+    for (var i = 0; i < ascii.length; i++) {
+      words[i >> 2] |= ascii.charCodeAt(i) << (24 - (i % 4) * 8);
+    }
+    words[ascii.length >> 2] |= 0x80 << (24 - (ascii.length % 4) * 8);
+    words[((ascii.length + 64 >> 9) << 4) + 15] = asciiBitLength;
+
+    for (var j = 0; j < words.length;) {
+      var w = words.slice(j, j += 16);
+      var oldHash = hash;
+      hash = hash.slice(0, 8);
+      for (var i = 0; i < 64; i++) {
+        var w15 = w[i - 15], w2 = w[i - 2];
+        var a = hash[0], e = hash[4];
+        var temp1 = hash[7]
+          + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25))
+          + ((e & hash[5]) ^ ((~e) & hash[6]))
+          + k[i]
+          + (w[i] = (i < 16) ? w[i] : (
+              w[i - 16]
+              + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3))
+              + w[i - 7]
+              + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))
+            ) | 0);
+        var temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22))
+          + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+        hash = [(temp1 + temp2) | 0].concat(hash);
+        hash[4] = (hash[4] + temp1) | 0;
+      }
+      for (var i = 0; i < 8; i++) {
+        hash[i] = (hash[i] + oldHash[i]) | 0;
+      }
+    }
+    for (var i = 0; i < 8; i++) {
+      for (var j = 3; j + 1; j--) {
+        var b = (hash[i] >> (j * 8)) & 255;
+        result += ((b < 16) ? '0' : '') + b.toString(16);
+      }
+    }
+    return result;
+  }
+
+  function enter() {
+    document.body.style.background = '#fff';
+    card.innerHTML = '<h1 class="ok">验证通过</h1>' +
+      '<p class="sub">正在进入原型…</p>';
+    document.getElementById('foot').textContent = '';
+    setTimeout(function () { location.replace('prototype.html'); }, 220);
+  }
+
+  function submit() {
+    var val = pw.value;
+    if (!val) { showErr('请输入访问密码'); return; }
+    go.disabled = true;
+    go.textContent = '验证中…';
+
+    sha256(val).then(function (h) {
+      go.disabled = false;
+      go.textContent = '进入原型';
+      if (h === HASH) {
+        try { localStorage.setItem(KEY, HASH); } catch (e) {}
+        clearErr();
+        enter();
+      } else {
+        showErr('密码错误，请重新输入');
+      }
+    }).catch(function () {
+      go.disabled = false;
+      go.textContent = '进入原型';
+      showErr('校验失败，请刷新页面重试');
+    });
+  }
+
+  go.addEventListener('click', submit);
+  pw.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') submit();
+  });
+  pw.addEventListener('input', clearErr);
+
+  eye.addEventListener('click', function () {
+    var isPw = pw.type === 'password';
+    pw.type = isPw ? 'text' : 'password';
+    eye.setAttribute('aria-label', isPw ? '隐藏密码' : '显示密码');
+    eye.style.color = isPw ? '#3370FF' : '';
+    pw.focus();
+  });
+})();
+</script>
+</body>
+</html>
