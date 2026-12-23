@@ -52,6 +52,8 @@
   .btn.primary{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
   .btn.primary:hover{background:#2B62E0}
   .btn.primary:disabled{background:#BACEFF;border-color:#BACEFF;cursor:not-allowed}
+  .btn.primary:disabled,.btn.primary[aria-disabled="true"]{background:#BACEFF;border-color:#BACEFF;color:#fff;cursor:not-allowed}
+  .btn.primary:active,.btn.primary[aria-disabled="true"]:active{background:#BACEFF}
   .btn.sm{padding:4px 12px;font-size:12px}
   .link{color:var(--primary);cursor:pointer;font-size:13px;background:none;border:0;padding:0}
   .link:hover{text-decoration:underline}
@@ -89,8 +91,9 @@
              line-height:1;padding:2px 4px;border-radius:4px}
   .m-head .x:hover{background:#F2F3F5;color:var(--ink)}
   .m-body{padding:0 24px 4px;max-height:calc(100vh - 220px);overflow:auto}
-  .m-foot{display:flex;justify-content:flex-end;gap:10px;padding:16px 24px 20px;
+  .m-foot{display:flex;justify-content:flex-end;align-items:center;gap:10px;padding:16px 24px 20px;
           border-top:1px solid var(--border2);margin-top:18px}
+  .btn-tip{font-size:12px;color:var(--danger);margin-right:auto}
   .hint{font-size:12px;color:var(--ink3);line-height:1.6;background:#FAFBFC;border-radius:6px;
         padding:9px 12px;margin-bottom:16px}
 
@@ -121,6 +124,8 @@
   .up-card .t2{font-size:12px;color:#B4B9C2;margin-top:3px}
   .up-card.filled{cursor:default;border-style:dashed}
   .up-card.filled:hover{border-color:var(--border);background:#FCFCFD}
+  .up-card.err{border-color:var(--danger);background:#FFF7F7}
+  .up-card.err:hover{border-color:var(--danger);background:#FFF7F7}
   .up-card .filled-ico{display:block;margin:0 auto 6px;width:22px;height:22px;color:var(--ink3)}
   .up-tip{font-size:12px;color:var(--ink3);margin-top:8px}
 
@@ -358,35 +363,38 @@
       <button class="x" onclick="closeAll()">✕</button>
     </div>
     <div class="m-body">
-      <div class="hint">请设置预充总额上限。确认时会校验新额度是否大于等于预充已用额度；修改将记入账户操作记录。</div>
+      <div class="hint">请设置预充总额上限。修改后的总额度须大于预充已用额度，且不能等于当前总额度；修改将记入账户操作记录。</div>
 
       <div class="two" style="margin-bottom:16px">
         <div class="field" style="margin:0">
           <label>当前总额度</label>
-          <input class="inp" readonly value="USD 100,000.00" />
+          <input class="inp" id="cCurLimit" readonly value="USD 0.00" />
         </div>
         <div class="field" style="margin:0">
           <label>预充已用额度</label>
-          <input class="inp" readonly value="USD 0.00" />
+          <input class="inp" id="cCurUsed" readonly value="USD 0.00" />
         </div>
       </div>
 
       <div class="field">
         <label><span class="req">*</span>修改后总额度</label>
-        <input class="inp" id="cNew" placeholder="请输入修改后总额度" inputmode="decimal"
-               oninput="onAmountInput('c')" />
+        <input class="inp" id="cNew" placeholder="请输入修改后总额度" inputmode="decimal" autocomplete="off"
+               oninput="onAmountInput('cNew')" onpaste="onAmountPaste(event,'cNew')"
+               ondragstart="return false" ondrop="onAmountDrop(event,'cNew')" />
         <div class="err-msg" id="cNewErr"></div>
       </div>
 
       <div class="field">
         <label><span class="req">*</span>再次输入修改后额度</label>
-        <input class="inp" id="cNew2" placeholder="请再次输入修改后额度" inputmode="decimal" />
+        <input class="inp" id="cNew2" placeholder="请再次输入修改后额度" inputmode="decimal" autocomplete="off"
+               oninput="onAmountInput('cNew2')" onpaste="onAmountPaste(event,'cNew2')"
+               ondragstart="return false" ondrop="onAmountDrop(event,'cNew2')" />
         <div class="err-msg" id="cNew2Err"></div>
       </div>
 
       <div class="field">
         <label><span class="req">*</span>调整说明<span class="cnt" id="cNoteCnt">0/200</span></label>
-        <textarea class="inp" id="cNote" maxlength="200" placeholder="请填写调整原因，如客户申请、合同变更、对账差异"></textarea>
+        <textarea class="inp" id="cNote" maxlength="200" placeholder="请填写调整原因，如商户申请、合同变更、对账差异"></textarea>
         <div class="err-msg" id="cNoteErr"></div>
       </div>
 
@@ -407,7 +415,8 @@
     </div>
     <div class="m-foot">
       <button class="btn" onclick="closeAll()">取消</button>
-      <button class="btn primary" onclick="submitCredit()">确认设置</button>
+      <span class="btn-tip" id="creditSubmitTip">请先填写全部必填项</span>
+      <button class="btn primary" id="creditSubmit" aria-disabled="true" onclick="submitCredit()">确认设置</button>
     </div>
   </div>
 </div>
@@ -420,29 +429,29 @@
       <button class="x" onclick="closeAll()">✕</button>
     </div>
     <div class="m-body">
-      <div class="hint">请选择手续费承担方式。修改将记入账户操作记录。</div>
+      <div class="hint">请选择手续费承担方式。修改将记入账户操作记录；选择「公司承担」时需上传凭证，选择「商户承担」时凭证选填。</div>
 
       <div class="field">
         <label>当前承担方式</label>
-        <input class="inp" readonly value="客户承担" />
+        <input class="inp" readonly value="商户承担" />
       </div>
 
       <div class="field">
         <label><span class="req">*</span>修改后承担方式</label>
         <div class="seg" id="feeSeg">
           <button data-v="公司承担" onclick="pickFee('公司承担')">公司承担</button>
-          <button data-v="客户承担" onclick="pickFee('客户承担')">客户承担</button>
+          <button data-v="商户承担" onclick="pickFee('商户承担')">商户承担</button>
         </div>
       </div>
 
       <div class="field">
         <label><span class="req">*</span>调整说明<span class="cnt" id="fNoteCnt">0/200</span></label>
-        <textarea class="inp" id="fNote" maxlength="200" placeholder="请填写调整原因，如客户申请、合同变更、对账差异"></textarea>
+        <textarea class="inp" id="fNote" maxlength="200" placeholder="请填写调整原因，如商户申请、合同变更、对账差异"></textarea>
         <div class="err-msg" id="fNoteErr"></div>
       </div>
 
       <div class="field" style="margin-bottom:6px">
-        <label>凭证<span class="muted" style="font-weight:400">（选填）</span></label>
+        <label id="fVoucherLabel">凭证<span class="muted" style="font-weight:400">（选填）</span></label>
         <div class="up-card" id="fUpCard" onclick="pickFile('f')">
           <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
                stroke-linecap="round" stroke-linejoin="round">
@@ -452,13 +461,15 @@
           <div class="t3">可上传沟通记录、邮件或审批单</div>
           <div class="t2">最多 1 个 · 单个 20MB 内</div>
         </div>
-        <div class="up-tip">支持图片 / PDF，可拖拽或粘贴上传</div>
+        <div class="up-tip" id="fUpCardTip">支持图片 / PDF，可拖拽或粘贴上传</div>
+        <div class="err-msg" id="fFileErr"></div>
         <div id="fFileRow"></div>
       </div>
     </div>
     <div class="m-foot">
       <button class="btn" onclick="closeAll()">取消</button>
-      <button class="btn primary" onclick="submitFee()">确认设置</button>
+      <span class="btn-tip" id="feeSubmitTip">请先填写全部必填项</span>
+      <button class="btn primary" id="feeSubmit" aria-disabled="true" onclick="submitFee()">确认设置</button>
     </div>
   </div>
 </div>
@@ -512,7 +523,7 @@
 /* ---------------- 数据 ---------------- */
 const accounts = [
   {mid:'15886', name:'user1208@test.com', uid:'use***@test.com', erp:'-', biz:'履约', ccy:'USD',
-   attr:'主币种', st:'正常', limit:'USD 100,000.00', used:'USD 0.00', fee:'商户承担',
+   attr:'主币种', st:'正常', limit:'USD 100,000.00', used:'USD 100,000.00', fee:'商户承担',
    remit:false, book:'USD 0.00', avail:'USD 0.00', real:'USD 0.00', frozen:'USD 0.00',
    credit:'-', cused:'USD 0.00', crest:'USD 0.00', crstate:'-', initial:'未设置', inittime:'-',
    aid:'FB1DAZ4M1PT74OIH', created:'2026-12-08 11:50:47'},
@@ -544,8 +555,8 @@ const records = [
   {
     time:'2026-12-15 10:47:40', who:'李滟阳', acct:'liy***@bestfulfill.com', role:'ops',
     type:'手续费承担方式修改', cat:'fee',
-    change:'客户承担 → 公司承担',
-    note:'客户合同 2026 版约定由我司承担手续费，已与客户确认并留档。',
+    change:'商户承担 → 公司承担',
+    note:'商户合同 2026 版约定由我司承担手续费，已与商户确认并留档。',
     status:'成功',
     voucher:{name:'截屏2026-12-15 10.45.05.png', kind:'image', type:'图片', size:'842 KB'}
   },
@@ -553,9 +564,9 @@ const records = [
     time:'2026-12-15 10:45:43', who:'李滟阳', acct:'liy***@bestfulfill.com', role:'ops',
     type:'预充限制额度修改', cat:'limit',
     change:'USD 100,000.00 → USD 1.00',
-    note:'客户 KYC 材料未更新完成，按风控要求临时下调预充额度至 1 美元，材料补齐后恢复。',
+    note:'商户 KYC 材料未更新完成，按风控要求临时下调预充额度至 1 美元，材料补齐后恢复。',
     status:'成功',
-    voucher:{name:'客户邮件确认.pdf', kind:'pdf', type:'PDF', size:'312 KB'}
+    voucher:{name:'商户邮件确认.pdf', kind:'pdf', type:'PDF', size:'312 KB'}
   }
 ];
 
@@ -625,7 +636,8 @@ window.__setScroll = function(px){ document.getElementById('scrollwrap').scrollL
 /* ---------------- 状态 ---------------- */
 let curAcct = null;
 let cFile = null, fFile = null;
-let curFee = '客户承担';
+let curFee = '商户承担';
+const FEE_CO = '公司承担';   // 手续费 = 公司承担时，凭证必填
 const noteSeen = {};   // 记录某条说明的展开状态
 
 /* ---------------- 通用 ---------------- */
@@ -634,6 +646,7 @@ function closeAll(){
   document.querySelectorAll('.mask').forEach(m=>m.classList.remove('show'));
   document.getElementById('viewer').classList.remove('show');
   resetCredit(); resetFee();
+  curFee = '';
 }
 document.querySelectorAll('.mask[data-close]').forEach(m=>{
   m.addEventListener('mousedown', e=>{ if(e.target===m) closeAll(); });
@@ -650,7 +663,10 @@ const clearErr = el=>document.getElementById(el).classList.remove('show');
 
 /* ---------------- 预充额度弹窗 ---------------- */
 function openCredit(i){
-  curAcct = accounts[i]; resetCredit(); openModal('maskCredit');
+  curAcct = accounts[i]; resetCredit();
+  document.getElementById('cCurLimit').value = curAcct.limit;
+  document.getElementById('cCurUsed').value = curAcct.used;
+  openModal('maskCredit'); paintCreditSubmit();
 }
 function resetCredit(){
   ['cNew','cNew2','cNote'].forEach(id=>{
@@ -660,29 +676,108 @@ function resetCredit(){
   ['cNewErr','cNew2Err','cNoteErr'].forEach(clearErr);
   document.getElementById('cNoteCnt').textContent='0/200';
   cFile=null; renderUpload('c');
+  paintCreditSubmit();
 }
-function onAmountInput(){
-  const el=document.getElementById('cNew');
-  el.value = el.value.replace(/[^\d.]/g,'').replace(/(\..*)\./g,'$1');
-  document.getElementById('cNoteCnt').textContent = document.getElementById('cNote').value.length+'/200';
+
+/* 金额输入：仅数字与一个小数点，小数点后最多 2 位，超出的字符直接截断 */
+function sanitizeAmount(raw){
+  let v = String(raw).replace(/[^\d.]/g,'');      // 去掉非数字、非小数点
+  const i = v.indexOf('.');
+  if(i === -1) return v;
+  return v.slice(0,i+1) + v.slice(i+1).replace(/\./g,'').slice(0,2);
+}
+function onAmountInput(id, e){
+  const el = document.getElementById(id);
+  if(e && e.isComposing) return;              // 输入法组合中不打断
+  const before = el.value, after = sanitizeAmount(before);
+  if(after !== before){
+    const pos = el.selectionStart || after.length;
+    const delta = before.length - after.length;
+    el.value = after;
+    try{ el.setSelectionRange(Math.max(0,pos-delta), Math.max(0,pos-delta)); }catch(e){}
+  }
+  clearErr(id+'Err'); el.classList.remove('err');
+  paintCreditSubmit();
+}
+function onAmountPaste(e,id){
+  e.preventDefault();
+  const el = document.getElementById(id);
+  const text = (e.clipboardData||window.clipboardData).getData('text') || '';
+  const start = el.selectionStart ?? el.value.length, end = el.selectionEnd ?? el.value.length;
+  const next = sanitizeAmount(el.value.slice(0,start) + text + el.value.slice(end));
+  el.value = next;
+  el.setSelectionRange(next.length,next.length);
+  clearErr(id+'Err'); el.classList.remove('err');
+  paintCreditSubmit();
+}
+function onAmountDrop(e,id){
+  e.preventDefault();
+  const el = document.getElementById(id);
+  const text = (e.dataTransfer && e.dataTransfer.getData('text')) || '';
+  el.value = sanitizeAmount(el.value + text);
+  clearErr(id+'Err'); el.classList.remove('err');
+  paintCreditSubmit();
 }
 document.getElementById('cNote').addEventListener('input',e=>{
   document.getElementById('cNoteCnt').textContent = e.target.value.length+'/200';
   clearErr('cNoteErr'); e.target.classList.remove('err');
+  paintCreditSubmit();
 });
 
-function submitCredit(){
-  let ok = true;
+function amountNum(s){ return Number(String(s).replace(/,/g,'')); }
+function currentLimitNum(){ return amountNum(curAcct ? curAcct.limit.replace('USD ','') : 0); }
+function usedNum(){ return amountNum(curAcct ? curAcct.used.replace('USD ','') : 0); }
+
+/* 返回第一条错误，无错误返回 null */
+function creditErrors(){
   const v1 = document.getElementById('cNew').value.trim();
   const v2 = document.getElementById('cNew2').value.trim();
   const note = document.getElementById('cNote').value.trim();
+  if(!v1) return {field:'cNew', msg:'请输入修改后总额度'};
+  if(!/^\d+(\.\d{1,2})?$/.test(v1)) return {field:'cNew', msg:'请输入正确的金额（最多两位小数）'};
+  const n1 = amountNum(v1);
+  if(n1 <= usedNum()) return {field:'cNew', msg:'修改后的总额度必须大于预充已用额度 USD '+fmt(usedNum())};
+  if(n1 === currentLimitNum()) return {field:'cNew', msg:'修改后的总额度不能等于当前总额度 USD '+fmt(currentLimitNum())};
+  if(!v2) return {field:'cNew2', msg:'请再次输入修改后额度'};
+  if(v2 !== v1) return {field:'cNew2', msg:'两次输入的金额不一致，请重新输入'};
+  if(!note) return {field:'cNote', msg:'请填写调整说明（必填）'};
+  if(note.length > 200) return {field:'cNote', msg:'调整说明不超过 200 字'};
+  return null;
+}
+function paintCreditSubmit(){
+  const btn = document.getElementById('creditSubmit');
+  if(!btn) return;
+  const ok = !creditErrors();
+  btn.disabled = false;                       // 不用原生 disabled：置灰时仍可点击并提示
+  btn.setAttribute('aria-disabled', ok ? 'false' : 'true');
+  btn.classList.toggle('is-off', !ok);
+  const tip = document.getElementById('creditSubmitTip');
+  if(tip) tip.style.display = ok ? 'none' : 'inline';
+}
 
-  if(!v1){ err('cNewErr','请输入修改后总额度'); document.getElementById('cNew').classList.add('err'); ok=false; }
-  else if(!(Number(v1) >= 0) || isNaN(Number(v1))){ err('cNewErr','请输入正确的金额'); ok=false; }
-  if(!v2){ err('cNew2Err','请再次输入修改后额度'); document.getElementById('cNew2').classList.add('err'); ok=false; }
-  else if(v1 && v1!==v2){ err('cNew2Err','两次输入的金额不一致，请重新输入'); document.getElementById('cNew2').classList.add('err'); ok=false; }
-  if(!note){ err('cNoteErr','请填写调整说明（必填）'); document.getElementById('cNote').classList.add('err'); ok=false; }
-  if(!ok) return;
+/* 置灰的「确认设置」点了给出明确提示 */
+document.getElementById('creditSubmit').addEventListener('click', ()=>{
+  const e = creditErrors();
+  if(!e) return;
+  toast('请先填写全部必填项：' + e.msg);
+});
+document.getElementById('feeSubmit').addEventListener('click', ()=>{
+  const e = feeErrors();
+  if(!e) return;
+  toast('请先填写全部必填项：' + e.msg);
+});
+
+function submitCredit(){
+  const e = creditErrors();
+  if(e){
+    const el = document.getElementById(e.field);
+    err(e.field+'Err', e.msg);
+    if(el){ el.classList.add('err'); el.focus(); }
+    return;
+  }
+  const v1 = document.getElementById('cNew').value.trim();
+  const note = document.getElementById('cNote').value.trim();
+  const ok = true;
 
   // 写入操作记录
   records.unshift({
@@ -702,28 +797,85 @@ function submitCredit(){
 /* ---------------- 手续费弹窗 ---------------- */
 function openFee(i){
   curAcct = accounts[i];
-  curFee = curAcct.fee === '客户承担' ? '公司承担' : '客户承担';
-  resetFee(); openModal('maskFee');
+  curFee = '';
+  resetFee(); openModal('maskFee'); paintFeeSubmit();
 }
 function resetFee(){
   document.getElementById('fNote').value='';
   document.getElementById('fNote').classList.remove('err');
-  clearErr('fNoteErr');
+  clearErr('fNoteErr'); clearErr('fFileErr');
+  document.getElementById('fUpCard').classList.remove('err');
   document.getElementById('fNoteCnt').textContent='0/200';
   fFile=null; renderUpload('f'); paintSeg();
+  document.getElementById('fVoucherLabel').innerHTML='凭证<span class="muted" style="font-weight:400">（选填）</span>';
+  document.getElementById('fUpCardTip').style.display = '';
+  paintFeeSubmit();
 }
-function pickFee(v){ curFee=v; paintSeg(); }
+function pickFee(v){
+  curFee=v; paintSeg(); paintFeeVoucher(); paintFeeSubmit();
+  clearErr('fFileErr'); document.getElementById('fUpCard').classList.remove('err');
+}
+/* 手续费弹窗：凭证标签随承担方式切换（公司承担 → 必填） */
+function paintFeeVoucher(){
+  const req = curFee === FEE_CO;
+  document.getElementById('fVoucherLabel').innerHTML = req
+    ? '<span class="req">*</span>凭证 <span class="muted" style="font-weight:400">（公司承担时必填）</span>'
+    : '凭证<span class="muted" style="font-weight:400">（选填）</span>';
+  document.getElementById('fUpCardTip').style.display = (req && !fFile) ? 'none' : '';
+}
+function paintSeg(){
+  document.querySelectorAll('#feeSeg button').forEach(b=>b.classList.toggle('on', b.dataset.v===curFee));
+}
+function feeErrors(){
+  const note = document.getElementById('fNote').value.trim();
+  if(!curFee) return {field:'fNote', msg:'请选择修改后承担方式'};
+  if(!note) return {field:'fNote', msg:'请填写调整说明（必填）'};
+  if(note.length > 200) return {field:'fNote', msg:'调整说明不超过 200 字'};
+  if(curFee === FEE_CO && !fFile) return {field:'fUpCard', msg:'手续费承担方式为公司承担时，凭证必填'};
+  return null;
+}
+function paintFeeSubmit(){
+  const btn = document.getElementById('feeSubmit');
+  if(!btn) return;
+  const ok = !feeErrors();
+  btn.disabled = false;
+  btn.setAttribute('aria-disabled', ok ? 'false' : 'true');
+  btn.classList.toggle('is-off', !ok);
+  const tip = document.getElementById('feeSubmitTip');
+  if(tip) tip.style.display = ok ? 'none' : 'inline';
+}
+/* 手续费承担方式弹窗：凭证标签随承担方式切换（公司承担 → 必填） */
+function paintFeeVoucher(){
+  const req = curFee === FEE_CO;
+  document.getElementById('fVoucherLabel').innerHTML = req
+    ? '<span class="req">*</span>凭证 <span class="muted" style="font-weight:400">（公司承担时必填）</span>'
+    : '凭证<span class="muted" style="font-weight:400">（选填）</span>';
+  document.getElementById('fUpCardTip').style.display = (req && !fFile) ? 'none' : '';
+}
 function paintSeg(){
   document.querySelectorAll('#feeSeg button').forEach(b=>b.classList.toggle('on', b.dataset.v===curFee));
 }
 document.getElementById('fNote').addEventListener('input',e=>{
+  if(e.target.value.length > 200){ e.target.value = e.target.value.slice(0,200); }
   document.getElementById('fNoteCnt').textContent = e.target.value.length+'/200';
   clearErr('fNoteErr'); e.target.classList.remove('err');
+  paintFeeSubmit();
 });
 
 function submitFee(){
+  const e = feeErrors();
+  if(e){
+    if(e.field === 'fUpCard'){
+      err('fFileErr', e.msg);
+      document.getElementById('fUpCard').classList.add('err');
+    }else{
+      err('fNoteErr', e.msg);
+      document.getElementById('fNote').classList.add('err');
+      document.getElementById('fNote').focus();
+    }
+    return;
+  }
   const note = document.getElementById('fNote').value.trim();
-  if(!note){ err('fNoteErr','请填写调整说明（必填）'); document.getElementById('fNote').classList.add('err'); return; }
   if(curFee === curAcct.fee){ toast('承担方式未发生变化'); return; }
 
   records.unshift({
@@ -749,10 +901,11 @@ function pickFile(k){
   const f = k==='c' ? cFile : fFile;
   if(f){ return; }              // 已满，点击无效（需先删除）
   const demo = k==='c'
-    ? {name:'客户邮件确认.pdf', kind:'pdf', type:'PDF', size:'312 KB'}
+    ? {name:'商户邮件确认.pdf', kind:'pdf', type:'PDF', size:'312 KB'}
     : {name:'截屏2026-12-15 10.45.05.png', kind:'image', type:'图片', size:'842 KB'};
   if(k==='c') cFile=demo; else fFile=demo;
   renderUpload(k);
+  if(k==='f') paintFeeSubmit(); else paintCreditSubmit();
   toast('已添加凭证（原型演示）');
 }
 
@@ -766,6 +919,7 @@ function renderUpload(k){
     wrap.innerHTML='';
     return;
   }
+  if(k==='f'){ clearErr('fFileErr'); card.classList.remove('err'); }
   card.classList.add('filled');
   card.innerHTML = `
     <svg class="filled-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
@@ -787,6 +941,7 @@ function renderUpload(k){
 function removeFile(k){
   if(k==='c') cFile=null; else fFile=null;
   renderUpload(k);
+  if(k==='f') paintFeeSubmit(); else paintCreditSubmit();
 }
 function previewFile(k){
   const f = k==='c' ? cFile : fFile;
@@ -915,7 +1070,7 @@ function openViewer(f){
         <div>您好：</div>
         <div>我方已确认同意将本账户预充总额上限调整为 USD 1.00，KYC 材料将于本周内补充完成。</div>
         <div>特此确认。</div>
-        <div class="seal">客户确认<br/>专用章</div>
+        <div class="seal">商户确认<br/>专用章</div>
       </div>`;
   }else{
     body.innerHTML = `
@@ -929,13 +1084,13 @@ function openViewer(f){
             <div style="width:26px;height:26px;border-radius:50%;background:#D8E3FF;flex:none"></div>
             <div style="background:#fff;border-radius:0 8px 8px 8px;padding:9px 12px;font-size:12px;
                         color:#1F2329;max-width:78%;line-height:1.6">
-              客户那边已经确认了，手续费改成公司承担，麻烦后台设置一下。
+              商户那边已经确认了，手续费改成公司承担，麻烦后台设置一下。
             </div>
           </div>
           <div style="display:flex;gap:8px;justify-content:flex-end">
             <div style="background:#3370FF;color:#fff;border-radius:8px 0 8px 8px;padding:9px 12px;
                         font-size:12px;max-width:78%;line-height:1.6">
-              收到，已按客户确认调整，附件为截图记录。
+              收到，已按商户确认调整，附件为截图记录。
             </div>
           </div>
         </div>
@@ -970,6 +1125,7 @@ function nowStr(){
     const obj = {name:f.name, kind:isPdf?'pdf':'image', type:isPdf?'PDF':'图片', size:(f.size/1024).toFixed(0)+' KB'};
     if(k==='c') cFile=obj; else fFile=obj;
     renderUpload(k); toast('已添加凭证');
+    if(k==='f') paintFeeSubmit(); else paintCreditSubmit();
   });
 });
 document.addEventListener('paste', e=>{
@@ -984,6 +1140,7 @@ document.addEventListener('paste', e=>{
       const obj = {name:'粘贴图片_'+Date.now()+'.png', kind:'image', type:'图片', size:'620 KB'};
       if(k==='c') cFile=obj; else fFile=obj;
       renderUpload(k); toast('已添加粘贴的图片凭证');
+      if(k==='f') paintFeeSubmit(); else paintCreditSubmit();
       break;
     }
   }
